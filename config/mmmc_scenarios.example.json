@@ -1,0 +1,32 @@
+{
+  "description": "Template scenario manifest. Replace environment variables with qualified project libraries/corners before signoff.",
+  "scenarios": [
+    {
+      "name": "func_slow_setup",
+      "mode": "functional",
+      "analysis": "setup",
+      "sdc": "constraints/backend_soc_top.sdc",
+      "liberty_env": "LIB_SLOW",
+      "rcx_rules_env": "RCX_SLOW",
+      "status": "TEMPLATE"
+    },
+    {
+      "name": "func_fast_hold",
+      "mode": "functional",
+      "analysis": "hold",
+      "sdc": "constraints/backend_soc_top.sdc",
+      "liberty_env": "LIB_FAST",
+      "rcx_rules_env": "RCX_FAST",
+      "status": "TEMPLATE"
+    },
+    {
+      "name": "scan_shift",
+      "mode": "scan_shift",
+      "analysis": "hold",
+      "sdc": "constraints/dft_overlay.example.sdc",
+      "liberty_env": "LIB_FAST",
+      "rcx_rules_env": "RCX_FAST",
+      "status": "TEMPLATE"
+    }
+  ]
+}

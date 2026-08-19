@@ -1,0 +1,13 @@
+# Yosys synthesis for the demo RTL using sky130_fd_sc_hd.
+# Run through scripts/openroad/run_yosys.sh after setting PDK_ROOT.
+read_verilog -sv ../../rtl/pnr_demo_top.sv
+hierarchy -check -top pnr_demo_top
+proc; opt; memory; opt
+techmap; opt
+
+# The shell wrapper substitutes the Liberty path using yosys -DLIBERTY=...
+dfflibmap -liberty `LIBERTY
+abc -liberty `LIBERTY
+clean
+stat -liberty `LIBERTY
+write_verilog -noattr -noexpr ../../netlist/pnr_demo_top_synth.v

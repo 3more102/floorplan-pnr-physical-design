@@ -1,0 +1,28 @@
+# Tool output
+logs/*
+reports/*
+results/*
+*.log
+*.svf
+*.ddc
+*.db
+*.odb
+*.def
+*.gds
+*.spef
+*.sdf
+*.vcd
+*.fsdb
+
+# Keep placeholder directories
+!logs/.gitkeep
+!reports/.gitkeep
+!results/.gitkeep
+
+# Editor/OS
+.DS_Store
+.vscode/
+
+# Python cache
+__pycache__/
+*.py[cod]

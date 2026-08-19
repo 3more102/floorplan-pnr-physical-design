@@ -1,0 +1,23 @@
+# Low-power floorplanning template for backend_soc_top.
+# This file is intentionally NOT sourced by the default flow.
+# Validate hierarchy, legal power intent, library interface cells and voltages
+# before enabling any multi-voltage implementation.
+
+# OpenROAD-documented UPF subset: create a top-level power domain and assign a
+# nominal domain voltage. This alone does NOT create a multi-voltage design.
+create_power_domain PD_TOP -elements .
+set_domain_voltage -domain PD_TOP -voltage 1.80
+
+# Example extensions (keep commented until the hierarchy and library are
+# validated in your environment):
+# create_power_domain PD_TILE0 -elements {GEN_TILE[0].u_tile}
+# set_domain_voltage -domain PD_TILE0 -voltage 1.20
+# set_domain_area PD_TILE0 -area {10 10 100 100}
+# set_isolation ISO_TILE0 -domain PD_TILE0 -applies_to outputs \
+#     -clamp_value 0 -isolation_signal iso_tile0 -isolation_sense high \
+#     -location parent
+# set_level_shifter -domain PD_TILE0 -applies_to outputs -rule low_to_high \
+#     -location parent LS_TILE0
+#
+# Library-specific mapping, supply connectivity, power switches and interface
+# cells must be added only from qualified technology/library information.

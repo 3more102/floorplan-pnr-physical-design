@@ -1,0 +1,21 @@
+{
+  "enabled": false,
+  "base_halo": [5.0, 5.0],
+  "block_channels": true,
+  "macros": [
+    {
+      "instance": "u_sram0",
+      "x": 20.0,
+      "y": 20.0,
+      "orientation": "R0",
+      "halo": [6.0, 6.0, 6.0, 6.0]
+    },
+    {
+      "instance": "u_sram1",
+      "x": 120.0,
+      "y": 20.0,
+      "orientation": "MY",
+      "halo": [6.0, 6.0, 6.0, 6.0]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+name: project-checks
+on:
+  push:
+  pull_request:
+
+jobs:
+  structural-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Project structure and integrity
+        run: |
+          python3 tools/check_project.py
+          python3 tools/repo_audit.py
+      - name: Shell syntax
+        run: |
+          bash -n scripts/openroad/run_all.sh
+          bash -n scripts/openroad/run_yosys.sh
+          bash -n scripts/openroad/run_signoff_extensions.sh
+          bash -n scripts/orfs/run.sh
+          bash -n experiments/utilization_sweep.sh
+      - name: Generate floorplan experiment matrix
+        run: |
+          python3 experiments/floorplan_matrix.py --out /tmp/floorplan_matrix.csv
+          test "$(wc -l < /tmp/floorplan_matrix.csv)" -eq 46
+
+      - name: Build empty-state QoR dashboard and manifest
+        run: |
+          python3 tools/build_dashboard.py
+          python3 tools/generate_run_report.py
+          python3 tools/create_run_manifest.py
+          python3 tools/report_gate.py
+          test -s results/dashboard.html
+          test -s results/PNR_RUN_REPORT.md
+          test -s results/run_manifest.json

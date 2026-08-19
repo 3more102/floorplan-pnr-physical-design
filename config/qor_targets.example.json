@@ -1,0 +1,7 @@
+{
+  "note": "Illustrative project gates only. Replace with design/technology requirements before using strict mode.",
+  "max_route_drc": 0,
+  "min_wns_ns": 0.0,
+  "min_tns_ns": 0.0,
+  "max_utilization_percent": 75.0
+}
