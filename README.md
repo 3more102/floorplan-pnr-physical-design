@@ -233,3 +233,7 @@ make orfs-mc        # run the multi-clock target with ORFS
 ```
 
 `00_pin_plan.tcl` provides reproducible IO-side constraints. `10_macro_plan.tcl` supports manual plans or Hier-RTLMP when real hard macros are present. `11_dft_plan.example.tcl` stays inactive until a scan-compatible technology library is supplied. See `docs/ADVANCED_CLOSURE_LAB.md` and `docs/MACRO_PIN_PLANNING.md`.
+
+### Timing triage regression
+
+`make timing-triage` reads OpenROAD/OpenSTA path reports, including the numeric slack column before `slack (MET)` or `slack (VIOLATED)`. Only complete path records contribute to slack metrics; incomplete records are counted separately. Run `python3 -m unittest discover -s tests -v` to check path association and missing-report handling.
