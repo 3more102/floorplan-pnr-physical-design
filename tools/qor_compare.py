@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
 """Rank completed floorplan experiments using only recorded, real metrics."""
 from __future__ import annotations
-import argparse, csv
+import argparse, csv, math, sys
 from pathlib import Path
 
 
-def fnum(x, default=float("inf")):
-    try: return float(x)
-    except (TypeError, ValueError): return default
+FIELDS = ("run_id", "wns_ns", "tns_ns", "area_um2", "drc_count")
+
+
+def rank_key(row):
+    try:
+        wns, tns, area, drc = (float(row.get(field)) for field in FIELDS[1:])
+    except (TypeError, ValueError):
+        return None
+    if not all(math.isfinite(value) for value in (wns, tns, area, drc)):
+        return None
+    return (wns < 0, -wns, drc, area)
 
 
 def main():
@@ -17,20 +25,22 @@ def main():
     path = Path(args.csv)
     if not path.exists():
         raise SystemExit(f"Missing {path}; run experiments/floorplan_matrix.py first")
-    rows = list(csv.DictReader(path.open()))
-    completed = [r for r in rows if r.get("status", "").upper() in {"PASS", "DONE", "COMPLETE"}]
-    if not completed:
-        print("No completed experiments recorded; nothing to rank.")
+    with path.open(newline="") as stream:
+        completed = [
+            row for row in csv.DictReader(stream)
+            if (row.get("status") or "").upper() in {"PASS", "DONE", "COMPLETE"}
+        ]
+    ranked = [(key, row) for row in completed if (key := rank_key(row)) is not None]
+    skipped = len(completed) - len(ranked)
+    if skipped:
+        print(f"Skipped {skipped} completed runs without finite QoR metrics.", file=sys.stderr)
+    if not ranked:
+        print("No completed experiments with finite QoR metrics; nothing to rank.")
         return
-    completed.sort(key=lambda r: (
-        0 if fnum(r.get("wns_ns"), -1e9) >= 0 else 1,
-        -fnum(r.get("wns_ns"), -1e9),
-        fnum(r.get("drc_count")),
-        fnum(r.get("area_um2")),
-    ))
-    print("run_id,wns_ns,tns_ns,area_um2,drc_count")
-    for r in completed:
-        print(",".join(r.get(k, "") for k in ["run_id","wns_ns","tns_ns","area_um2","drc_count"]))
+    ranked.sort(key=lambda item: item[0])
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    writer.writerow(FIELDS)
+    writer.writerows([row.get(field, "") for field in FIELDS] for _, row in ranked)
 
 if __name__ == "__main__":
     main()
