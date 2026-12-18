@@ -8,12 +8,17 @@ ROOT=Path(__file__).resolve().parents[1]
 def version(cmd):
     exe=shutil.which(cmd)
     if not exe: return None
-    for args in ([cmd,'-version'],[cmd,'--version'],[cmd,'-V']):
+    for flag in ('-version', '--version', '-V'):
         try:
-            r=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=5)
-            if r.stdout.strip(): return r.stdout.strip().splitlines()[0]
-        except Exception:
-            pass
+            result = subprocess.run(
+                [exe, flag], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, timeout=5,
+            )
+        except (OSError, subprocess.TimeoutExpired, UnicodeError):
+            continue
+        # Unsupported flags often print help or an error; that is not a version.
+        if result.returncode == 0 and result.stdout.strip():
+            return result.stdout.strip().splitlines()[0]
     return 'available-version-unresolved'
 
 manifest={
