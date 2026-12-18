@@ -12,6 +12,8 @@ jobs:
         run: |
           python3 tools/check_project.py
           python3 tools/repo_audit.py
+      - name: Tool regressions
+        run: python3 -m unittest discover -s tests
       - name: Shell syntax
         run: |
           bash -n scripts/openroad/run_all.sh
