@@ -35,29 +35,32 @@ for p in fixed:
         seen.add(p.resolve())
         files.append(p)
 
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
+def archive_entry(zf: zipfile.ZipFile, path: Path) -> dict:
+    name = path.relative_to(ROOT).as_posix()
+    info = zipfile.ZipInfo.from_file(path, name)
+    info.compress_type = zipfile.ZIP_DEFLATED
+    digest = hashlib.sha256()
+    size = 0
+    # Hash and count the same bytes that go to the archive, even if an EDA
+    # process appends to a report between the directory scan and this copy.
+    with path.open("rb") as source, zf.open(info, "w", force_zip64=True) as member:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            member.write(chunk)
+            digest.update(chunk)
+            size += len(chunk)
+    return {"path": name, "bytes": size, "sha256": digest.hexdigest()}
 
-entries = [{
-    "path": str(p.relative_to(ROOT)),
-    "bytes": p.stat().st_size,
-    "sha256": sha256(p),
-} for p in files]
-manifest = {
-    "bundle_type": "backend_physical_design_evidence",
-    "claim_policy": "Only existing files are included; absence of a report means no result is claimed.",
-    "file_count": len(entries),
-    "files": entries,
-}
-MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n")
 
 with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as zf:
-    zf.write(MANIFEST, MANIFEST.relative_to(ROOT))
-    for p in files:
-        zf.write(p, p.relative_to(ROOT))
+    entries = [archive_entry(zf, path) for path in files]
+    manifest = {
+        "bundle_type": "backend_physical_design_evidence",
+        "claim_policy": "Only existing files are included; absence of a report means no result is claimed.",
+        "file_count": len(entries),
+        "files": entries,
+    }
+    payload = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
+    zf.writestr(MANIFEST.relative_to(ROOT).as_posix(), payload)
 
+MANIFEST.write_bytes(payload)
 print(f"Created {OUT} with {len(entries)} evidence files")
