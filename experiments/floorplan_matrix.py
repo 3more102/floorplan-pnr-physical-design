@@ -37,9 +37,12 @@ def main() -> None:
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=rows[0].keys())
-        w.writeheader(); w.writerows(rows)
+    try:
+        with out.open("x", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=rows[0].keys())
+            w.writeheader(); w.writerows(rows)
+    except FileExistsError:
+        raise SystemExit(f"Refusing to overwrite existing experiment CSV: {out}. Move it before regenerating.")
     print(f"Wrote {len(rows)} planned experiments to {out}")
 
 if __name__ == "__main__":
