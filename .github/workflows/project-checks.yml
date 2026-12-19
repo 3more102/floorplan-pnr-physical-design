@@ -30,6 +30,7 @@ jobs:
           python3 tools/generate_run_report.py
           python3 tools/create_run_manifest.py
           python3 tools/report_gate.py
+          python3 -B -m unittest discover -s tests -v
           test -s results/dashboard.html
           test -s results/PNR_RUN_REPORT.md
           test -s results/run_manifest.json

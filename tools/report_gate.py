@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """Gate real QoR metrics when present; never infer missing values."""
 from pathlib import Path
-import argparse, json, re, sys
+import argparse, json, math, re
 
 ROOT=Path(__file__).resolve().parents[1]
 R=ROOT/'reports'
+# Match the entire token so a decimal prefix cannot hide a malformed exponent.
+SLACK = r'([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)(?=\s|$)'
 
 def parse(patterns, paths):
     for p in paths:
         if not p.exists(): continue
         txt=p.read_text(errors='ignore')
         for pat in patterns:
-            m=re.search(pat,txt,re.I)
-            if m: return float(m.group(1)), p
+            for m in re.finditer(pat, txt, re.I):
+                value = float(m.group(1))
+                if math.isfinite(value):
+                    return value, p
     return None, None
 
 def main():
@@ -22,8 +26,8 @@ def main():
     args=ap.parse_args()
     cfg=json.loads((ROOT/args.targets).read_text())
     reports=list(R.glob('*.rpt'))
-    wns,wp=parse([r'\bwns\s+(-?\d+(?:\.\d+)?)',r'worst\s+slack\s+(-?\d+(?:\.\d+)?)'],reports)
-    tns,tp=parse([r'\btns\s+(-?\d+(?:\.\d+)?)',r'total\s+negative\s+slack\s+(-?\d+(?:\.\d+)?)'],reports)
+    wns,wp=parse([r'\bwns\s+' + SLACK,r'worst\s+slack\s+' + SLACK],reports)
+    tns,tp=parse([r'\btns\s+' + SLACK,r'total\s+negative\s+slack\s+' + SLACK],reports)
     checks=[('WNS',wns,cfg.get('min_wns_ns'),'>='),('TNS',tns,cfg.get('min_tns_ns'),'>=')]
     failed=False
     for name,val,target,op in checks:
