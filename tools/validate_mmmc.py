@@ -1,26 +1,60 @@
 #!/usr/bin/env python3
+"""Check path availability for MMMC templates; do not assess signoff."""
+import json
+import os
 from pathlib import Path
-import json, os, sys
+import sys
+
+
 ROOT = Path(__file__).resolve().parents[1]
-cfg = ROOT/"config/mmmc_scenarios.example.json"
-data = json.loads(cfg.read_text())
-errors = 0
-print("MMMC scenario readiness")
-for sc in data.get("scenarios", []):
-    name = sc.get("name", "<unnamed>")
-    sdc = ROOT/sc.get("sdc", "")
-    lib_env = sc.get("liberty_env", "")
-    rcx_env = sc.get("rcx_rules_env", "")
-    lib = os.getenv(lib_env, "") if lib_env else ""
-    rcx = os.getenv(rcx_env, "") if rcx_env else ""
-    checks = {
-        "sdc": sdc.is_file(),
-        lib_env or "liberty_env": bool(lib and Path(lib).is_file()),
-        rcx_env or "rcx_rules_env": bool(rcx and Path(rcx).is_file()),
-    }
-    ready = all(checks.values())
-    print(f"{'READY' if ready else 'TEMPLATE'}  {name}")
-    for k,v in checks.items(): print(f"  {'PASS' if v else 'MISS'} {k}")
-    errors += 0 if ready else 1
-print("\nNo signoff claim is made for TEMPLATE scenarios.")
-sys.exit(0)
+CONFIG = ROOT / "config/mmmc_scenarios.example.json"
+
+
+def validate_scenarios(data):
+    scenarios = data.get("scenarios") if isinstance(data, dict) else None
+    if not isinstance(scenarios, list) or not scenarios:
+        raise ValueError("scenarios must be a nonempty list")
+    for idx, scenario in enumerate(scenarios, 1):
+        if not isinstance(scenario, dict):
+            raise ValueError(f"scenario {idx} must be an object")
+        for key in ("name", "sdc", "liberty_env", "rcx_rules_env"):
+            if not isinstance(scenario.get(key, ""), str):
+                raise ValueError(f"scenario {idx} {key} must be a string")
+    return scenarios
+
+
+def env_file(name):
+    value = os.getenv(name, "") if name else ""
+    return bool(value and Path(value).is_file())
+
+
+def main():
+    try:
+        scenarios = validate_scenarios(json.loads(CONFIG.read_text()))
+    except (OSError, ValueError) as exc:
+        print(f"MMMC configuration error: {exc}", file=sys.stderr)
+        return 2
+
+    print("MMMC scenario readiness")
+    for scenario in scenarios:
+        name = scenario.get("name", "<unnamed>")
+        sdc = scenario.get("sdc", "")
+        lib_env = scenario.get("liberty_env", "")
+        rcx_env = scenario.get("rcx_rules_env", "")
+        # Constraints, Liberty, and RCX are independent evidence roles even
+        # when environment variable names are identical to a label or each other.
+        checks = [
+            ("sdc", bool(sdc and (ROOT / sdc).is_file())),
+            (f"liberty_env ({lib_env})" if lib_env else "liberty_env", env_file(lib_env)),
+            (f"rcx_rules_env ({rcx_env})" if rcx_env else "rcx_rules_env", env_file(rcx_env)),
+        ]
+        ready = all(present for _, present in checks)
+        print(f"{'READY' if ready else 'TEMPLATE'}  {name}")
+        for label, present in checks:
+            print(f"  {'PASS' if present else 'MISS'} {label}")
+    print("\nThis checks file availability only; no timing signoff is claimed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
